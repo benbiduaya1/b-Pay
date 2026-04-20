@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B-Pay — Paiement fractionné en 3 fois</title>
+  <link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --forest: #0D3D2E; --forest-mid: #155A43;
+      --gold: #E8A830; --gold-light: #F5C65A;
+      --terra: #C4532A; --cream: #FAF6EF;
+      --cream-dark: #F0E9DC; --ink: #0A1A13;
+      --muted: #5A7A6A; --white: #FFFFFF;
+      --success: #16a34a; --error: #dc2626;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Epilogue', sans-serif; background: var(--cream); color: var(--ink); overflow-x: hidden; }
+
+    /* ========== LANDING ========== */
+    .landing { display: block; }
+    .app-view { display: none; }
+
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 5vw;
+      background: rgba(250,246,239,0.92); backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(13,61,46,0.08);
+    }
+    .nav-logo { font-weight: 800; font-size: 1.6rem; color: var(--forest); text-decoration: none; }
+    .nav-logo .dot { color: var(--gold); }
+    .nav-links { display: flex; gap: 1.5rem; list-style: none; align-items: center; }
+    .nav-links a { text-decoration: none; color: var(--forest); font-size: .88rem; font-weight: 500; opacity: .7; transition: opacity .2s; }
+    .nav-links a:hover { opacity: 1; }
+    .nav-cta { background: var(--forest) !important; color: var(--white) !important; opacity: 1 !important; padding: .55rem 1.3rem !important; border-radius: 100px; font-weight: 600 !important; }
+
+    /* HERO */
+    .hero { min-height: 100vh; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8rem 5vw 5rem; position: relative; overflow: hidden; }
+    .hero::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 80% 60% at 50% 100%, rgba(13,61,46,.08) 0%, transparent 65%); }
+    .hero-content { position: relative; z-index: 1; max-width: 760px; }
+    .hero-badge { display: inline-block; background: var(--gold-light); color: var(--forest); font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: .4rem 1rem; border-radius: 100px; margin-bottom: 1.6rem; }
+    .hero h1 { font-size: clamp(2.5rem, 6vw, 4rem); font-weight: 800; color: var(--forest); letter-spacing: -1.5px; line-height: 1.08; margin-bottom: 1.4rem; }
+    .hero h1 em { font-style: normal; color: var(--terra); }
+    .hero-sub { font-size: 1.1rem; color: var(--muted); line-height: 1.7; max-width: 520px; margin: 0 auto 2.5rem; }
+
+    /* CHOICE CARDS */
+    .choice-section { padding: 5rem 5vw; text-align: center; }
+    .choice-title { font-size: 1.6rem; font-weight: 800; color: var(--forest); margin-bottom: .6rem; letter-spacing: -0.5px; }
+    .choice-sub { color: var(--muted); margin-bottom: 3rem; }
+    .choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; max-width: 800px; margin: 0 auto; }
+    .choice-card {
+      border-radius: 24px; padding: 2.5rem; cursor: pointer;
+      transition: transform .25s, box-shadow .25s;
+      text-align: left; position: relative; overflow: hidden;
+      border: 2px solid transparent;
+    }
+    .choice-card:hover { transform: translateY(-6px); box-shadow: 0 20px 60px rgba(0,0,0,.12); }
+    .choice-card.marchand { background: var(--forest); }
+    .choice-card.client { background: var(--white); border-color: var(--cream-dark); }
+    .choice-icon { font-size: 3rem; margin-bottom: 1.2rem; display: block; }
+    .choice-card-title { font-size: 1.4rem; font-weight: 800; margin-bottom: .6rem; }
+    .choice-card.marchand .choice-card-title { color: var(--gold); }
+    .choice-card.client .choice-card-title { color: var(--forest); }
+    .choice-card-desc { font-size: .9rem; line-height: 1.6; }
+    .choice-card.marchand .choice-card-desc { color: rgba(255,255,255,.55); }
+    .choice-card.client .choice-card-desc { color: var(--muted); }
+    .choice-arrow { position: absolute; bottom: 1.5rem; right: 1.5rem; font-size: 1.4rem; font-weight: 700; }
+    .choice-card.marchand .choice-arrow { color: var(--gold); }
+    .choice-card.client .choice-arrow { color: var(--forest); }
+
+    /* ========== APP VIEWS ========== */
+    .app-header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 1.5rem;
+      background: var(--forest); border-bottom: 1px solid rgba(255,255,255,.1);
+    }
+    .app-header.client-header { background: var(--forest); }
+    .back-btn { background: rgba(255,255,255,.1); border: none; color: var(--white); font-size: .85rem; font-weight: 600; padding: .5rem 1rem; border-radius: 100px; cursor: pointer; transition: background .2s; }
+    .back-btn:hover { background: rgba(255,255,255,.2); }
+    .app-title { font-size: 1.1rem; font-weight: 800; color: var(--white); }
+    .app-title .dot { color: var(--gold); }
+    .app-badge { background: var(--gold); color: var(--forest); font-size: .7rem; font-weight: 700; padding: .3rem .8rem; border-radius: 100px; }
+
+    .app-content { padding-top: 68px; min-height: 100vh; background: var(--cream); }
+
+    /* TABS */
+    .app-tabs { display: flex; background: var(--white); border-bottom: 1px solid var(--cream-dark); overflow-x: auto; }
+    .app-tab { flex: 1; min-width: 80px; padding: 1rem .5rem; text-align: center; font-size: .78rem; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all .2s; white-space: nowrap; }
+    .app-tab.active { color: var(--forest); border-bottom-color: var(--gold); }
+    .tab-content { display: none; padding: 1.5rem; }
+    .tab-content.active { display: block; }
+
+    /* CARDS */
+    .card { background: var(--white); border-radius: 16px; padding: 1.4rem; border: 1px solid var(--cream-dark); margin-bottom: 1rem; transition: transform .2s, box-shadow .2s; }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(13,61,46,.08); }
+    .card-dark { background: var(--forest); border-color: var(--forest); }
+    .card-gold { background: var(--gold-light); border-color: var(--gold); }
+
+    /* KPI GRID */
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+    .kpi-card { background: var(--white); border-radius: 14px; padding: 1.2rem; border: 1px solid var(--cream-dark); position: relative; overflow: hidden; }
+    .kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+    .kpi-card.kpi-1::before { background: var(--gold); }
+    .kpi-card.kpi-2::before { background: var(--forest); }
+    .kpi-card.kpi-3::before { background: var(--terra); }
+    .kpi-card.kpi-4::before { background: #7c3aed; }
+    .kpi-val { font-size: 1.8rem; font-weight: 800; color: var(--forest); line-height: 1; }
+    .kpi-label { font-size: .72rem; color: var(--muted); margin-top: .4rem; line-height: 1.4; }
+    .kpi-delta { font-size: .7rem; font-weight: 700; color: var(--success); margin-top: .3rem; }
+
+    /* TRANSACTIONS */
+    .tx-row { display: flex; justify-content: space-between; align-items: center; padding: .9rem 0; border-bottom: 1px solid var(--cream-dark); }
+    .tx-row:last-child { border-bottom: none; }
+    .tx-left .tx-client { font-weight: 600; font-size: .9rem; color: var(--forest); }
+    .tx-left .tx-date { font-size: .72rem; color: var(--muted); margin-top: 2px; }
+    .tx-right { text-align: right; }
+    .tx-amount { font-weight: 700; font-size: .9rem; color: var(--forest); }
+    .tx-badge { font-size: .65rem; font-weight: 700; padding: .2rem .6rem; border-radius: 100px; margin-top: 3px; display: inline-block; }
+    .badge-paid { background: #dcfce7; color: var(--success); }
+    .badge-pending { background: #fef3c7; color: #d97706; }
+    .badge-late { background: #fee2e2; color: var(--error); }
+
+    /* QUICK ACTIONS */
+    .quick-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; margin-bottom: 1.5rem; }
+    .quick-btn { background: var(--white); border: 1px solid var(--cream-dark); border-radius: 12px; padding: .9rem .5rem; text-align: center; cursor: pointer; transition: border-color .2s, transform .2s; }
+    .quick-btn:hover { border-color: var(--gold); transform: translateY(-2px); }
+    .quick-icon { font-size: 1.4rem; margin-bottom: .3rem; }
+    .quick-label { font-size: .65rem; font-weight: 600; color: var(--forest); line-height: 1.3; }
+
+    /* CLIENT SECTION */
+    .echeance-card { background: var(--white); border-radius: 16px; padding: 1.2rem; border: 1px solid var(--cream-dark); margin-bottom: 1rem; }
+    .ech-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
+    .ech-marchand { font-weight: 700; font-size: .95rem; color: var(--forest); }
+    .ech-article { font-size: .75rem; color: var(--muted); margin-top: 2px; }
+    .ech-total { font-weight: 800; font-size: 1rem; color: var(--forest); }
+    .progress-bar { height: 6px; background: var(--cream-dark); border-radius: 3px; margin-bottom: .5rem; }
+    .progress-fill { height: 6px; background: var(--gold); border-radius: 3px; transition: width .5s ease; }
+    .progress-label { font-size: .72rem; color: var(--muted); margin-bottom: .8rem; }
+    .echeances-row { display: flex; gap: .5rem; }
+    .ech-pill { flex: 1; padding: .6rem .4rem; border-radius: 8px; text-align: center; }
+    .ech-pill-amount { font-size: .72rem; font-weight: 700; }
+    .ech-pill-date { font-size: .6rem; margin-top: 2px; }
+    .ech-paid { background: #dcfce7; }
+    .ech-paid .ech-pill-amount { color: var(--success); }
+    .ech-upcoming { background: #fef3c7; }
+    .ech-upcoming .ech-pill-amount { color: #d97706; }
+    .ech-pending { background: var(--cream-dark); }
+    .ech-pending .ech-pill-amount { color: var(--muted); }
+
+    /* PAIEMENT BUTTON */
+    .btn-pay { width: 100%; background: var(--gold); color: var(--forest); border: none; border-radius: 100px; padding: .9rem; font-family: 'Epilogue', sans-serif; font-size: .95rem; font-weight: 700; cursor: pointer; margin-top: 1rem; transition: transform .2s, box-shadow .2s; }
+    .btn-pay:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(232,168,48,.4); }
+    .btn-forest { background: var(--forest); color: var(--white); }
+
+    /* FORFAIT BOLINGO (pas applicable ici mais section info) */
+    .info-banner { background: var(--forest); border-radius: 14px; padding: 1.2rem; color: var(--white); margin-bottom: 1rem; display: flex; align-items: center; gap: 1rem; }
+    .info-banner-icon { font-size: 2rem; flex-shrink: 0; }
+    .info-banner-title { font-weight: 700; font-size: .9rem; color: var(--gold); }
+    .info-banner-desc { font-size: .78rem; color: rgba(255,255,255,.55); margin-top: 3px; line-height: 1.4; }
+
+    /* SIMULATEUR */
+    .sim-input-group { margin-bottom: 1.2rem; }
+    .sim-label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: .5rem; display: block; }
+    .sim-input { width: 100%; background: var(--cream); border: 1.5px solid var(--cream-dark); border-radius: 10px; padding: .8rem 1rem; font-family: 'Epilogue', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--forest); outline: none; transition: border-color .2s; }
+    .sim-input:focus { border-color: var(--gold); }
+    .sim-result { background: var(--forest); border-radius: 14px; padding: 1.4rem; color: var(--white); }
+    .sim-result-row { display: flex; justify-content: space-between; padding: .7rem 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+    .sim-result-row:last-child { border-bottom: none; }
+    .sim-key { font-size: .85rem; color: rgba(255,255,255,.6); }
+    .sim-val { font-size: .85rem; font-weight: 700; color: var(--white); }
+    .sim-highlight { background: var(--gold); border-radius: 10px; padding: .8rem 1rem; margin-top: .8rem; display: flex; justify-content: space-between; }
+    .sim-highlight .sim-key { color: var(--forest); font-weight: 700; }
+    .sim-highlight .sim-val { color: var(--forest); font-size: 1rem; }
+
+    /* TOGGLE MODE */
+    .mode-toggle { display: flex; background: var(--cream-dark); border-radius: 100px; padding: 4px; margin-bottom: 1.5rem; }
+    .mode-btn { flex: 1; padding: .6rem; text-align: center; border-radius: 100px; font-size: .8rem; font-weight: 600; cursor: pointer; transition: all .2s; color: var(--muted); border: none; background: none; font-family: 'Epilogue', sans-serif; }
+    .mode-btn.active { background: var(--forest); color: var(--white); }
+
+    /* FORM */
+    .form-field { margin-bottom: 1rem; }
+    .form-label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: .5rem; display: block; }
+    .form-input { width: 100%; background: var(--white); border: 1.5px solid var(--cream-dark); border-radius: 10px; padding: .8rem 1rem; font-family: 'Epilogue', sans-serif; font-size: .9rem; color: var(--forest); outline: none; transition: border-color .2s; }
+    .form-input:focus { border-color: var(--gold); }
+
+    /* SECTION TITLES */
+    .section-title { font-size: 1rem; font-weight: 800; color: var(--forest); margin-bottom: 1rem; letter-spacing: -0.3px; }
+    .section-label { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--terra); margin-bottom: .5rem; display: block; }
+
+    /* NOTIFICATION */
+    .notif { position: fixed; top: 80px; right: 1rem; background: var(--forest); color: var(--white); padding: .8rem 1.2rem; border-radius: 12px; font-size: .85rem; font-weight: 600; z-index: 200; transform: translateX(200%); transition: transform .3s; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+    .notif.show { transform: translateX(0); }
+
+    @media (max-width: 600px) {
+      .choice-grid { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NOTIFICATION -->
+<div class="notif" id="notif">✓ Action effectuée</div>
+
+<!-- ========== LANDING ========== -->
+<div class="landing" id="landing">
+  <nav>
+    <a class="nav-logo" href="#">B<span class="dot">·</span>Pay</a>
+    <ul class="nav-links">
+      <li><a href="#">Comment ça marche</a></li>
+      <li><a href="#">Tarifs</a></li>
+      <li><a href="#" onclick="showView('marchand')">Espace Marchand</a></li>
+      <li><a href="#" onclick="showView('client')" class="nav-cta">Espace Client</a></li>
+    </ul>
+  </nav>
+
+  <section class="hero">
+    <div class="hero-content">
+      <span class="hero-badge">🇨🇩 Lancé en RDC</span>
+      <h1>Le paiement fractionné<br/>pensé pour l'<em>Afrique</em></h1>
+      <p class="hero-sub">Vos clients paient en 3 fois via mobile money ou carte. Commission transparente. Vous encaissez immédiatement.</p>
+    </div>
+  </section>
+
+  <!-- STATS BAR -->
+  <section style="background:var(--forest);padding:2.5rem 5vw">
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:2rem;max-width:900px;margin:0 auto;text-align:center">
+      <div><div style="font-size:2rem;font-weight:800;color:var(--gold)">100%</div><div style="font-size:.75rem;color:rgba(255,255,255,.5);margin-top:.3rem;text-transform:uppercase;letter-spacing:.06em">Paiements garantis</div></div>
+      <div><div style="font-size:2rem;font-weight:800;color:var(--gold)">+40%</div><div style="font-size:.75rem;color:rgba(255,255,255,.5);margin-top:.3rem;text-transform:uppercase;letter-spacing:.06em">De conversions</div></div>
+      <div><div style="font-size:2rem;font-weight:800;color:var(--gold)">&lt;10s</div><div style="font-size:.75rem;color:rgba(255,255,255,.5);margin-top:.3rem;text-transform:uppercase;letter-spacing:.06em">Approbation client</div></div>
+      <div><div style="font-size:2rem;font-weight:800;color:var(--gold)">0 FC</div><div style="font-size:.75rem;color:rgba(255,255,255,.5);margin-top:.3rem;text-transform:uppercase;letter-spacing:.06em">Abonnement mensuel</div></div>
+    </div>
+  </section>
+
+  <!-- QUI SOMMES-NOUS -->
+  <section style="padding:5rem 5vw;background:var(--cream)">
+    <div style="max-width:900px;margin:0 auto">
+      <span style="font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--terra);display:block;margin-bottom:.8rem">Qui sommes-nous</span>
+      <h2 style="font-size:clamp(1.8rem,4vw,2.8rem);font-weight:800;color:var(--forest);letter-spacing:-1px;line-height:1.15;margin-bottom:1.4rem">B-Pay, le paiement fractionné<br/>né en <span style="color:var(--terra)">RDC</span> pour la RDC</h2>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center">
+        <div>
+          <p style="font-size:1rem;color:var(--muted);line-height:1.8;margin-bottom:1.4rem">B-Pay est une fintech congolaise fondée à Kinshasa avec une mission simple : rendre le paiement fractionné accessible à tous les commerçants et consommateurs de la RDC, quelle que soit leur taille ou leur localisation.</p>
+          <p style="font-size:1rem;color:var(--muted);line-height:1.8;margin-bottom:1.4rem">Là où les solutions occidentales comme Alma ou Klarna ne fonctionnent pas dans nos réalités locales — coûts en devises étrangères, absence de mobile money, infrastructure bancaire limitée — B-Pay a été conçu nativement pour M-Pesa, Airtel Money et les habitudes commerciales congolaises.</p>
+          <p style="font-size:1rem;color:var(--muted);line-height:1.8">Notre modèle est simple : une commission transparente par transaction, des paiements 100% garantis pour les marchands, et un accès instantané au crédit fractionné pour les clients.</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:1rem">
+          <div style="background:var(--white);border-radius:16px;padding:1.4rem;border:1px solid var(--cream-dark);display:flex;gap:1rem;align-items:flex-start">
+            <span style="font-size:1.8rem;flex-shrink:0">🎯</span>
+            <div><div style="font-weight:700;color:var(--forest);margin-bottom:.3rem">Notre mission</div><div style="font-size:.85rem;color:var(--muted);line-height:1.6">Démocratiser le paiement fractionné en RDC et en Afrique centrale, pour que chaque Congolais puisse accéder aux biens et services sans blocage financier.</div></div>
+          </div>
+          <div style="background:var(--white);border-radius:16px;padding:1.4rem;border:1px solid var(--cream-dark);display:flex;gap:1rem;align-items:flex-start">
+            <span style="font-size:1.8rem;flex-shrink:0">👁️</span>
+            <div><div style="font-weight:700;color:var(--forest);margin-bottom:.3rem">Notre vision</div><div style="font-size:.85rem;color:var(--muted);line-height:1.6">Devenir la solution de paiement fractionné de référence en Afrique centrale d'ici 2028, en partenariat avec tous les grands opérateurs telecoms et banques locales.</div></div>
+          </div>
+          <div style="background:var(--white);border-radius:16px;padding:1.4rem;border:1px solid var(--cream-dark);display:flex;gap:1rem;align-items:flex-start">
+            <span style="font-size:1.8rem;flex-shrink:0">🌍</span>
+            <div><div style="font-weight:700;color:var(--forest);margin-bottom:.3rem">Notre terrain</div><div style="font-size:.85rem;color:var(--muted);line-height:1.6">Lancé à Kinshasa, B-Pay s'étend à Lubumbashi, Goma et Mbuji-Mayi. Expansion prévue au Congo-Brazzaville et au Cameroun dès 2026.</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMMENT CA MARCHE -->
+  <section style="padding:5rem 5vw;background:var(--white)">
+    <div style="max-width:900px;margin:0 auto;text-align:center">
+      <span style="font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--terra);display:block;margin-bottom:.8rem">Comment ça marche</span>
+      <h2 style="font-size:clamp(1.8rem,4vw,2.6rem);font-weight:800;color:var(--forest);letter-spacing:-1px;margin-bottom:3rem">Simple pour tous. Instantané.</h2>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2rem;margin-bottom:3rem">
+        <div style="text-align:center;padding:1.5rem">
+          <div style="width:56px;height:56px;border-radius:50%;background:var(--forest);color:var(--gold);font-size:1.3rem;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 1.2rem;box-shadow:0 4px 16px rgba(13,61,46,.2)">1</div>
+          <div style="font-weight:700;color:var(--forest);margin-bottom:.6rem">Le marchand intègre B-Pay</div>
+          <p style="font-size:.85rem;color:var(--muted);line-height:1.6">En boutique via QR code ou en ligne via plugin. Installation en moins de 24h avec notre équipe à Kinshasa.</p>
+        </div>
+        <div style="text-align:center;padding:1.5rem">
+          <div style="width:56px;height:56px;border-radius:50%;background:var(--gold);color:var(--forest);font-size:1.3rem;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 1.2rem;box-shadow:0 4px 16px rgba(232,168,48,.3)">2</div>
+          <div style="font-weight:700;color:var(--forest);margin-bottom:.6rem">Le client choisit B-Pay</div>
+          <p style="font-size:.85rem;color:var(--muted);line-height:1.6">Il paie la 1ère des 3 échéances via M-Pesa, Airtel Money ou carte. Approbation en moins de 10 secondes.</p>
+        </div>
+        <div style="text-align:center;padding:1.5rem">
+          <div style="width:56px;height:56px;border-radius:50%;background:var(--terra);color:var(--white);font-size:1.3rem;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 1.2rem;box-shadow:0 4px 16px rgba(196,83,42,.2)">3</div>
+          <div style="font-weight:700;color:var(--forest);margin-bottom:.6rem">Le marchand encaisse</div>
+          <p style="font-size:.85rem;color:var(--muted);line-height:1.6">B-Pay verse le montant total immédiatement. Nous gérons le recouvrement des 2ème et 3ème échéances.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VALEURS -->
+  <section style="padding:5rem 5vw;background:var(--forest)">
+    <div style="max-width:900px;margin:0 auto">
+      <span style="font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);display:block;margin-bottom:.8rem;text-align:center">Nos valeurs</span>
+      <h2 style="font-size:clamp(1.6rem,3.5vw,2.4rem);font-weight:800;color:var(--white);letter-spacing:-1px;text-align:center;margin-bottom:3rem">Ce qui nous guide au quotidien</h2>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem">
+        <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:1.8rem;transition:background .2s">
+          <span style="font-size:2rem;display:block;margin-bottom:1rem">🤝</span>
+          <div style="font-weight:700;color:var(--gold);margin-bottom:.6rem">Transparence</div>
+          <p style="font-size:.85rem;color:rgba(255,255,255,.5);line-height:1.6">Une seule commission par transaction. Affichée clairement avant validation. Aucun frais caché, aucun abonnement.</p>
+        </div>
+        <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:1.8rem">
+          <span style="font-size:2rem;display:block;margin-bottom:1rem">🔒</span>
+          <div style="font-weight:700;color:var(--gold);margin-bottom:.6rem">Sécurité</div>
+          <p style="font-size:.85rem;color:rgba(255,255,255,.5);line-height:1.6">Paiements 100% garantis pour les marchands. Chiffrement de bout en bout. Données hébergées localement en RDC.</p>
+        </div>
+        <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:1.8rem">
+          <span style="font-size:2rem;display:block;margin-bottom:1rem">🇨🇩</span>
+          <div style="font-weight:700;color:var(--gold);margin-bottom:.6rem">Ancrage local</div>
+          <p style="font-size:.85rem;color:rgba(255,255,255,.5);line-height:1.6">Conçu pour la RDC. Compatible M-Pesa et Airtel Money. Équipe basée à Kinshasa, support en français et lingala.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTÉGRATIONS -->
+  <section style="padding:5rem 5vw;background:var(--cream-dark)">
+    <div style="max-width:900px;margin:0 auto;text-align:center">
+      <span style="font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--terra);display:block;margin-bottom:.8rem">Partenaires & Intégrations</span>
+      <h2 style="font-size:clamp(1.6rem,3.5vw,2.2rem);font-weight:800;color:var(--forest);letter-spacing:-1px;margin-bottom:.8rem">Compatible avec votre écosystème</h2>
+      <p style="color:var(--muted);margin-bottom:2.5rem;max-width:500px;margin-left:auto;margin-right:auto">B-Pay s'intègre nativement aux solutions les plus utilisées en RDC et en Afrique centrale.</p>
+      <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:1rem">
+        <div style="background:var(--white);border:1px solid var(--cream-dark);border-radius:12px;padding:.8rem 1.4rem;font-weight:700;color:var(--muted);font-size:.88rem;display:flex;align-items:center;gap:.5rem">📱 M-Pesa</div>
+        <div style="background:var(--white);border:1px solid var(--cream-dark);border-radius:12px;padding:.8rem 1.4rem;font-weight:700;color:var(--muted);font-size:.88rem;display:flex;align-items:center;gap:.5rem">📡 Airtel Money</div>
+        <div style="background:var(--white);border:1px solid var(--cream-dark);border-radius:12px;padding:.8rem 1.4rem;font-weight:700;color:var(--muted);font-size:.88rem;display:flex;align-items:center;gap:.5rem">🛒 WooCommerce</div>
+        <div style="background:var(--white);border:1px solid var(--cream-dark);border-radius:12px;padding:.8rem 1.4rem;font-weight:700;color:var(--muted);font-size:.88rem;display:flex;align-items:center;gap:.5rem">🏪 Shopify</div>
+        <div style="background:var(--white);border:1px solid var(--cream-dark);border-radius:12px;padding:.8rem 1.4rem;font-weight:700;color:var(--muted);font-size:.88rem;display:flex;align-items:center;gap:.5rem">🏦 Rawbank</div>
+        <div style="background:var(--white);border:1px solid var(--cream-dark);border-radius:12px;padding:.8rem 1.4rem;font-weight:700;color:var(--muted);font-size:.88rem;display:flex;align-items:center;gap:.5rem">⚡ API REST</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="choice-section">
+    <div class="section-label" style="text-align:center">Accéder à votre espace</div>
+    <h2 class="choice-title">Vous êtes…</h2>
+    <p class="choice-sub">Choisissez votre espace pour accéder à votre tableau de bord</p>
+    <div class="choice-grid">
+      <div class="choice-card marchand" onclick="showView('marchand')">
+        <span class="choice-icon">🏪</span>
+        <div class="choice-card-title">Un marchand</div>
+        <p class="choice-card-desc">Gérez vos ventes, transactions et paiements B-Pay. Accédez à votre dashboard et simulateur.</p>
+        <span class="choice-arrow">→</span>
+      </div>
+      <div class="choice-card client" onclick="showView('client')">
+        <span class="choice-icon">👤</span>
+        <div class="choice-card-title">Un client</div>
+        <p class="choice-card-desc">Suivez vos achats en cours, payez vos échéances et gérez votre historique B-Pay.</p>
+        <span class="choice-arrow">→</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ========== ESPACE MARCHAND ========== -->
+<div class="app-view" id="view-marchand">
+  <div class="app-header">
+    <button class="back-btn" onclick="showLanding()">← Retour</button>
+    <span class="app-title">B<span class="dot">·</span>Pay</span>
+    <span class="app-badge">Marchand</span>
+  </div>
+  <div class="app-content">
+    <div class="app-tabs">
+      <div class="app-tab active" onclick="switchTab('marchand','dashboard')">📊 Dashboard</div>
+      <div class="app-tab" onclick="switchTab('marchand','transactions')">💳 Transactions</div>
+      <div class="app-tab" onclick="switchTab('marchand','simulateur')">🧮 Simulateur</div>
+      <div class="app-tab" onclick="switchTab('marchand','integrer')">⚡ Intégrer</div>
+    </div>
+
+    <!-- Dashboard -->
+    <div class="tab-content active" id="tab-marchand-dashboard">
+      <div class="info-banner">
+        <span class="info-banner-icon">👋</span>
+        <div>
+          <div class="info-banner-title">Bonjour Jean-Marie !</div>
+          <div class="info-banner-desc">Électronique Gombe · Kinshasa · 3 nouvelles transactions aujourd'hui</div>
+        </div>
+      </div>
+
+      <div class="quick-actions">
+        <div class="quick-btn" onclick="notify('Lien de paiement copié !')">
+          <div class="quick-icon">🔗</div>
+          <div class="quick-label">Lien paiement</div>
+        </div>
+        <div class="quick-btn" onclick="notify('QR Code généré !')">
+          <div class="quick-icon">📱</div>
+          <div class="quick-label">QR Code</div>
+        </div>
+        <div class="quick-btn" onclick="switchTab('marchand','transactions')">
+          <div class="quick-icon">📋</div>
+          <div class="quick-label">Transactions</div>
+        </div>
+        <div class="quick-btn" onclick="notify('Export en cours...')">
+          <div class="quick-icon">📊</div>
+          <div class="quick-label">Export</div>
+        </div>
+      </div>
+
+      <span class="section-label">Ce mois-ci</span>
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-1">
+          <div class="kpi-val">2,84M</div>
+          <div class="kpi-label">Chiffre d'affaires (FC)</div>
+          <div class="kpi-delta">↑ +18% vs mois dernier</div>
+        </div>
+        <div class="kpi-card kpi-2">
+          <div class="kpi-val">47</div>
+          <div class="kpi-label">Transactions B-Pay</div>
+          <div class="kpi-delta">↑ +12 nouvelles</div>
+        </div>
+        <div class="kpi-card kpi-3">
+          <div class="kpi-val">60K</div>
+          <div class="kpi-label">Panier moyen (FC)</div>
+          <div class="kpi-delta">↑ +8%</div>
+        </div>
+        <div class="kpi-card kpi-4">
+          <div class="kpi-val">92%</div>
+          <div class="kpi-label">Taux d'acceptation</div>
+          <div class="kpi-delta">→ Stable</div>
+        </div>
+      </div>
+
+      <span class="section-label">Dernières transactions</span>
+      <div class="card">
+        <div class="tx-row">
+          <div class="tx-left"><div class="tx-client">M. Kabila</div><div class="tx-date">Aujourd'hui 14:32 · BP-2841</div></div>
+          <div class="tx-right"><div class="tx-amount">85 000 FC</div><span class="tx-badge badge-paid">Payé</span></div>
+        </div>
+        <div class="tx-row">
+          <div class="tx-left"><div class="tx-client">Mme Nzuzi</div><div class="tx-date">Aujourd'hui 11:05 · BP-2840</div></div>
+          <div class="tx-right"><div class="tx-amount">42 000 FC</div><span class="tx-badge badge-pending">En cours</span></div>
+        </div>
+        <div class="tx-row">
+          <div class="tx-left"><div class="tx-client">M. Mutombo</div><div class="tx-date">Hier 18:20 · BP-2839</div></div>
+          <div class="tx-right"><div class="tx-amount">128 000 FC</div><span class="tx-badge badge-paid">Payé</span></div>
+        </div>
+        <div class="tx-row">
+          <div class="tx-left"><div class="tx-client">M. Tshiongo</div><div class="tx-date">09 Avr · BP-2837</div></div>
+          <div class="tx-right"><div class="tx-amount">210 000 FC</div><span class="tx-badge badge-late">En retard</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Transactions -->
+    <div class="tab-content" id="tab-marchand-transactions">
+      <span class="section-label">Historique complet</span>
+      <div class="card">
+        <div class="tx-row">
+          <div class="tx-left"><div class="tx-client">M. Kabila</div><div class="tx-date">12 Avr 2026 · BP-2841</div></div>
+          <div class="tx-right"><div class="tx-amount">85 000 FC</div><span class="tx-badge badge-paid">Payé</span></div>
+        </div>
+        <div class="tx-row">
+          <div class="tx-left"><div class="tx-client">Mme Nzuzi</div><div class="tx-date">12 Avr 2026 · BP-2840</div></div>
+          <div class="tx-right"><div class="tx-amount">42 000 FC</div><span class="tx-badge badge-pending">En cours</span></div>
+        </div>
+        <div class="tx-row">
+          <div class="tx-left"><div class="tx-client">M. Mutombo</div><div class="tx-date">11 Avr 2026 · BP-2839</div></div>
+          <div class="tx-right"><div class="tx-amount">128 000 FC</div><span class="tx-badge badge-paid">Payé</span></div>
+        </div>
+        <div class="tx-row">
+          <div class="tx-left"><div class="tx-client">Mme Lukusa</div><div class="tx-date">11 Avr 2026 · BP-2838</div></div>
+          <div class="tx-right"><div class="tx-amount">35 000 FC</div><span class="tx-badge badge-paid">Payé</span></div>
+        </div>
+        <div class="tx-row">
+          <div class="tx-left"><div class="tx-client">M. Tshiongo</div><div class="tx-date">09 Avr 2026 · BP-2837</div></div>
+          <div class="tx-right"><div class="tx-amount">210 000 FC</div><span class="tx-badge badge-late">En retard</span></div>
+        </div>
+        <div class="tx-row">
+          <div class="tx-left"><div class="tx-client">Mme Kalala</div><div class="tx-date">08 Avr 2026 · BP-2836</div></div>
+          <div class="tx-right"><div class="tx-amount">67 000 FC</div><span class="tx-badge badge-paid">Payé</span></div>
+        </div>
+      </div>
+      <button class="btn-pay btn-forest" onclick="notify('Export CSV téléchargé !')">📥 Exporter en CSV</button>
+    </div>
+
+    <!-- Simulateur -->
+    <div class="tab-content" id="tab-marchand-simulateur">
+      <span class="section-label">Simulateur de gains</span>
+      <div class="card">
+        <div class="sim-input-group">
+          <label class="sim-label">Montant du panier (FC)</label>
+          <input class="sim-input" type="number" id="sim-montant" placeholder="Ex: 150000" oninput="calculer()" />
+        </div>
+        <div class="mode-toggle">
+          <button class="mode-btn active" id="mode-marchand" onclick="setMode('marchand')">🏪 Commission marchand</button>
+          <button class="mode-btn" id="mode-client" onclick="setMode('client')">👤 Commission client</button>
+        </div>
+        <div class="sim-result" id="sim-result" style="display:none">
+          <div class="sim-result-row"><span class="sim-key">Panier total</span><span class="sim-val" id="res-panier">—</span></div>
+          <div class="sim-result-row"><span class="sim-key">Échéance client (×3)</span><span class="sim-val" id="res-ech">—</span></div>
+          <div class="sim-result-row"><span class="sim-key">Commission B-Pay (~10.5%)</span><span class="sim-val" id="res-comm">—</span></div>
+          <div class="sim-highlight">
+            <span class="sim-key">💰 Vous recevez</span>
+            <span class="sim-val" id="res-versement">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Intégrer -->
+    <div class="tab-content" id="tab-marchand-integrer">
+      <span class="section-label">Intégrer B-Pay</span>
+      <div class="card card-dark" style="color:white">
+        <div style="font-weight:700;color:var(--gold);margin-bottom:.5rem">⚡ Prêt en moins de 24h</div>
+        <p style="font-size:.85rem;color:rgba(255,255,255,.6);line-height:1.6">Notre équipe à Kinshasa vous accompagne pour configurer B-Pay sur votre commerce en ligne ou en boutique.</p>
+      </div>
+      <div class="card">
+        <div class="section-title">Choisir votre canal</div>
+        <div style="display:flex;flex-direction:column;gap:.8rem">
+          <div class="quick-btn" style="text-align:left;display:flex;align-items:center;gap:1rem" onclick="notify('Plugin WooCommerce téléchargé !')">
+            <span style="font-size:1.5rem">🛒</span>
+            <div><div style="font-weight:700;font-size:.9rem;color:var(--forest)">WooCommerce</div><div style="font-size:.75rem;color:var(--muted)">Plugin officiel B-Pay</div></div>
+          </div>
+          <div class="quick-btn" style="text-align:left;display:flex;align-items:center;gap:1rem" onclick="notify('App Shopify installée !')">
+            <span style="font-size:1.5rem">🏪</span>
+            <div><div style="font-weight:700;font-size:.9rem;color:var(--forest)">Shopify</div><div style="font-size:.75rem;color:var(--muted)">App Store officiel</div></div>
+          </div>
+          <div class="quick-btn" style="text-align:left;display:flex;align-items:center;gap:1rem" onclick="notify('QR Code généré pour votre boutique !')">
+            <span style="font-size:1.5rem">📱</span>
+            <div><div style="font-weight:700;font-size:.9rem;color:var(--forest)">Boutique physique</div><div style="font-size:.75rem;color:var(--muted)">QR Code de caisse</div></div>
+          </div>
+          <div class="quick-btn" style="text-align:left;display:flex;align-items:center;gap:1rem" onclick="notify('Documentation API ouverte !')">
+            <span style="font-size:1.5rem">⚡</span>
+            <div><div style="font-weight:700;font-size:.9rem;color:var(--forest)">API REST</div><div style="font-size:.75rem;color:var(--muted)">Pour développeurs</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Votre nom</label>
+        <input class="form-input" placeholder="Jean-Marie Boloko" />
+      </div>
+      <div class="form-field">
+        <label class="form-label">Téléphone WhatsApp</label>
+        <input class="form-input" placeholder="+243 81 xxx xxxx" />
+      </div>
+      <button class="btn-pay" onclick="notify('✅ Demande envoyée ! Notre équipe vous contacte dans 2h.')">Envoyer ma demande d'intégration</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== ESPACE CLIENT ========== -->
+<div class="app-view" id="view-client">
+  <div class="app-header client-header">
+    <button class="back-btn" onclick="showLanding()">← Retour</button>
+    <span class="app-title">B<span class="dot">·</span>Pay</span>
+    <span class="app-badge" style="background:var(--terra);color:white">Client</span>
+  </div>
+  <div class="app-content">
+    <div class="app-tabs">
+      <div class="app-tab active" onclick="switchTab('client','accueil')">🏠 Accueil</div>
+      <div class="app-tab" onclick="switchTab('client','paiements')">💳 Mes paiements</div>
+      <div class="app-tab" onclick="switchTab('client','payer')">📱 Payer</div>
+      <div class="app-tab" onclick="switchTab('client','profil')">👤 Profil</div>
+    </div>
+
+    <!-- Accueil Client -->
+    <div class="tab-content active" id="tab-client-accueil">
+      <div class="info-banner">
+        <span class="info-banner-icon">👋</span>
+        <div>
+          <div class="info-banner-title">Bonjour Amara !</div>
+          <div class="info-banner-desc">Vous avez 1 échéance à régler cette semaine</div>
+        </div>
+      </div>
+
+      <!-- Prochaine échéance alerte -->
+      <div class="card card-gold" style="margin-bottom:1rem">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem">
+          <span style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--forest)">📅 Prochaine échéance</span>
+          <span style="font-size:.7rem;color:var(--forest);font-weight:600">Dans 3 jours</span>
+        </div>
+        <div style="font-size:2rem;font-weight:800;color:var(--forest);line-height:1">25 000 FC</div>
+        <div style="font-size:.78rem;color:var(--muted);margin:.3rem 0 1rem">Électronique Gombe · Échéance 2/3</div>
+        <button class="btn-pay" onclick="notify('✅ Paiement de 25 000 FC confirmé via M-Pesa !')">Payer maintenant via M-Pesa</button>
+      </div>
+
+      <!-- Stats rapides -->
+      <div class="kpi-grid" style="margin-bottom:1.5rem">
+        <div class="kpi-card kpi-1">
+          <div class="kpi-val">2</div>
+          <div class="kpi-label">Achats en cours</div>
+        </div>
+        <div class="kpi-card kpi-2">
+          <div class="kpi-val">3</div>
+          <div class="kpi-label">Achats terminés</div>
+        </div>
+      </div>
+
+      <span class="section-label">Comment ça marche</span>
+      <div class="card">
+        <div style="display:flex;flex-direction:column;gap:.9rem">
+          <div style="display:flex;align-items:center;gap:.8rem"><span style="font-size:1.2rem">🛒</span><span style="font-size:.85rem;color:var(--muted)">Vous achetez chez un marchand partenaire B-Pay</span></div>
+          <div style="display:flex;align-items:center;gap:.8rem"><span style="font-size:1.2rem">📱</span><span style="font-size:.85rem;color:var(--muted)">Vous payez la 1ère échéance via M-Pesa ou carte</span></div>
+          <div style="display:flex;align-items:center;gap:.8rem"><span style="font-size:1.2rem">📅</span><span style="font-size:.85rem;color:var(--muted)">Les 2ème et 3ème échéances suivent automatiquement</span></div>
+          <div style="display:flex;align-items:center;gap:.8rem"><span style="font-size:1.2rem">✅</span><span style="font-size:.85rem;color:var(--muted)">Votre achat est confirmé immédiatement</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mes paiements -->
+    <div class="tab-content" id="tab-client-paiements">
+      <span class="section-label">Achats en cours</span>
+
+      <div class="echeance-card">
+        <div class="ech-header">
+          <div><div class="ech-marchand">Électronique Gombe</div><div class="ech-article">Téléviseur Samsung 55"</div></div>
+          <div class="ech-total">285 000 FC</div>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:33%"></div></div>
+        <div class="progress-label">1/3 échéances payées</div>
+        <div class="echeances-row">
+          <div class="ech-pill ech-paid"><div class="ech-pill-amount">✓ 95K FC</div><div class="ech-pill-date" style="color:var(--success)">Payé</div></div>
+          <div class="ech-pill ech-upcoming"><div class="ech-pill-amount">95 000 FC</div><div class="ech-pill-date" style="color:#d97706">15 Mai</div></div>
+          <div class="ech-pill ech-pending"><div class="ech-pill-amount">95 000 FC</div><div class="ech-pill-date" style="color:var(--muted)">15 Juin</div></div>
+        </div>
+        <button class="btn-pay" onclick="notify('✅ Paiement de 95 000 FC confirmé !')">Payer l'échéance du 15 Mai</button>
+      </div>
+
+      <div class="echeance-card">
+        <div class="ech-header">
+          <div><div class="ech-marchand">Mode & Style Kinshasa</div><div class="ech-article">Tenue complète cérémonie</div></div>
+          <div class="ech-total">75 000 FC</div>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:66%"></div></div>
+        <div class="progress-label">2/3 échéances payées</div>
+        <div class="echeances-row">
+          <div class="ech-pill ech-paid"><div class="ech-pill-amount">✓ 25K FC</div><div class="ech-pill-date" style="color:var(--success)">Payé</div></div>
+          <div class="ech-pill ech-paid"><div class="ech-pill-amount">✓ 25K FC</div><div class="ech-pill-date" style="color:var(--success)">Payé</div></div>
+          <div class="ech-pill ech-upcoming"><div class="ech-pill-amount">25 000 FC</div><div class="ech-pill-date" style="color:#d97706">20 Mai</div></div>
+        </div>
+        <button class="btn-pay" onclick="notify('✅ Paiement de 25 000 FC confirmé !')">Payer l'échéance du 20 Mai</button>
+      </div>
+
+      <span class="section-label" style="margin-top:1.5rem">Achats terminés</span>
+      <div class="card">
+        <div class="tx-row">
+          <div class="tx-left"><div class="tx-client">Quincaillerie Kasongo</div><div class="tx-date">Terminé le 10 Mars 2026</div></div>
+          <div class="tx-right"><div class="tx-amount">120 000 FC</div><span class="tx-badge badge-paid">Soldé</span></div>
+        </div>
+        <div class="tx-row">
+          <div class="tx-left"><div class="tx-client">Pharmacie Centrale</div><div class="tx-date">Terminé le 15 Fév 2026</div></div>
+          <div class="tx-right"><div class="tx-amount">45 000 FC</div><span class="tx-badge badge-paid">Soldé</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Payer -->
+    <div class="tab-content" id="tab-client-payer">
+      <span class="section-label">Payer une échéance</span>
+      <div class="card">
+        <div class="section-title">Choisir le mode de paiement</div>
+        <div style="display:flex;flex-direction:column;gap:.8rem;margin-bottom:1.2rem">
+          <div class="quick-btn" id="pay-mpesa" style="text-align:left;display:flex;align-items:center;gap:1rem;border:2px solid var(--gold)" onclick="selectPay('mpesa')">
+            <span style="font-size:1.5rem">📱</span>
+            <div><div style="font-weight:700;font-size:.9rem;color:var(--forest)">M-Pesa (Vodacom)</div><div style="font-size:.75rem;color:var(--muted)">Paiement instantané</div></div>
+            <span style="margin-left:auto;color:var(--gold);font-weight:700">✓</span>
+          </div>
+          <div class="quick-btn" id="pay-airtel" style="text-align:left;display:flex;align-items:center;gap:1rem" onclick="selectPay('airtel')">
+            <span style="font-size:1.5rem">📡</span>
+            <div><div style="font-weight:700;font-size:.9rem;color:var(--forest)">Airtel Money</div><div style="font-size:.75rem;color:var(--muted)">Paiement instantané</div></div>
+          </div>
+          <div class="quick-btn" id="pay-card" style="text-align:left;display:flex;align-items:center;gap:1rem" onclick="selectPay('card')">
+            <span style="font-size:1.5rem">💳</span>
+            <div><div style="font-weight:700;font-size:.9rem;color:var(--forest)">Carte bancaire</div><div style="font-size:.75rem;color:var(--muted)">Visa / Mastercard</div></div>
+          </div>
+        </div>
+        <div style="background:var(--cream-dark);border-radius:12px;padding:1rem;margin-bottom:1rem">
+          <div style="display:flex;justify-content:space-between;margin-bottom:.4rem"><span style="font-size:.85rem;color:var(--muted)">Marchand</span><span style="font-size:.85rem;font-weight:600;color:var(--forest)">Électronique Gombe</span></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:.4rem"><span style="font-size:.85rem;color:var(--muted)">Échéance</span><span style="font-size:.85rem;font-weight:600;color:var(--forest)">2/3</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="font-size:.85rem;color:var(--muted)">Montant</span><span style="font-size:1.1rem;font-weight:800;color:var(--forest)">95 000 FC</span></div>
+        </div>
+        <button class="btn-pay" onclick="notify('✅ Paiement de 95 000 FC confirmé via M-Pesa ! Référence : BP-2841-2')">Confirmer le paiement — 95 000 FC</button>
+      </div>
+    </div>
+
+    <!-- Profil Client -->
+    <div class="tab-content" id="tab-client-profil">
+      <div class="card" style="text-align:center;margin-bottom:1rem">
+        <div style="width:72px;height:72px;border-radius:50%;background:var(--forest);margin:0 auto 1rem;display:flex;align-items:center;justify-content:center;font-size:2rem">😊</div>
+        <div style="font-size:1.2rem;font-weight:800;color:var(--forest)">Amara Diallo</div>
+        <div style="font-size:.82rem;color:var(--muted);margin:.3rem 0 1rem">Kinshasa · +243 81 xxx xxxx</div>
+        <div style="display:flex;justify-content:center;gap:2rem">
+          <div><div style="font-size:1.4rem;font-weight:800;color:var(--forest)">5</div><div style="font-size:.7rem;color:var(--muted)">Achats total</div></div>
+          <div><div style="font-size:1.4rem;font-weight:800;color:var(--forest)">2</div><div style="font-size:.7rem;color:var(--muted)">En cours</div></div>
+          <div><div style="font-size:1.4rem;font-weight:800;color:var(--forest)">100%</div><div style="font-size:.7rem;color:var(--muted)">Fiabilité</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div style="display:flex;flex-direction:column;gap:.5rem">
+          <div style="display:flex;justify-content:space-between;padding:.7rem 0;border-bottom:1px solid var(--cream-dark)" onclick="notify('Paramètres profil')"><span style="font-size:.9rem;color:var(--forest)">👤 Modifier mon profil</span><span style="color:var(--muted)">›</span></div>
+          <div style="display:flex;justify-content:space-between;padding:.7rem 0;border-bottom:1px solid var(--cream-dark)" onclick="notify('Notifications configurées')"><span style="font-size:.9rem;color:var(--forest)">🔔 Notifications</span><span style="color:var(--muted)">›</span></div>
+          <div style="display:flex;justify-content:space-between;padding:.7rem 0;border-bottom:1px solid var(--cream-dark)" onclick="notify('Mode de paiement par défaut : M-Pesa')"><span style="font-size:.9rem;color:var(--forest)">💳 Mes modes de paiement</span><span style="color:var(--muted)">›</span></div>
+          <div style="display:flex;justify-content:space-between;padding:.7rem 0" onclick="notify('Déconnexion...')"><span style="font-size:.9rem;color:var(--error)">🚪 Se déconnecter</span><span style="color:var(--muted)">›</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let simMode = 'marchand';
+
+  function showView(type) {
+    document.getElementById('landing').style.display = 'none';
+    document.querySelectorAll('.app-view').forEach(v => v.style.display = 'none');
+    document.getElementById('view-' + type).style.display = 'block';
+    window.scrollTo(0, 0);
+  }
+
+  function showLanding() {
+    document.getElementById('landing').style.display = 'block';
+    document.querySelectorAll('.app-view').forEach(v => v.style.display = 'none');
+    window.scrollTo(0, 0);
+  }
+
+  function switchTab(space, tab) {
+    const tabs = document.querySelectorAll(`#view-${space} .app-tab`);
+    const contents = document.querySelectorAll(`#view-${space} .tab-content`);
+    tabs.forEach(t => t.classList.remove('active'));
+    contents.forEach(c => c.classList.remove('active'));
+    document.getElementById(`tab-${space}-${tab}`).classList.add('active');
+    const idx = ['dashboard','transactions','simulateur','integrer','accueil','paiements','payer','profil'].indexOf(tab);
+    const tabIdx = tab === 'dashboard' || tab === 'accueil' ? 0 : tab === 'transactions' || tab === 'paiements' ? 1 : tab === 'simulateur' || tab === 'payer' ? 2 : 3;
+    if (tabs[tabIdx]) tabs[tabIdx].classList.add('active');
+  }
+
+  function notify(msg) {
+    const n = document.getElementById('notif');
+    n.textContent = msg;
+    n.classList.add('show');
+    setTimeout(() => n.classList.remove('show'), 3000);
+  }
+
+  function setMode(mode) {
+    simMode = mode;
+    document.getElementById('mode-marchand').classList.toggle('active', mode === 'marchand');
+    document.getElementById('mode-client').classList.toggle('active', mode === 'client');
+    calculer();
+  }
+
+  function fmt(n) { return new Intl.NumberFormat('fr-CD').format(Math.round(n)) + ' FC'; }
+
+  function calculer() {
+    const val = parseFloat(document.getElementById('sim-montant').value) || 0;
+    if (val <= 0) { document.getElementById('sim-result').style.display = 'none'; return; }
+    const comm = val * 0.105;
+    const versement = simMode === 'marchand' ? val - comm : val;
+    const totalClient = simMode === 'client' ? val + comm : val;
+    const ech = totalClient / 3;
+    document.getElementById('res-panier').textContent = fmt(val);
+    document.getElementById('res-ech').textContent = fmt(ech) + ' × 3';
+    document.getElementById('res-comm').textContent = fmt(comm);
+    document.getElementById('res-versement').textContent = fmt(versement);
+    document.getElementById('sim-result').style.display = 'block';
+  }
+
+  function selectPay(method) {
+    ['mpesa','airtel','card'].forEach(m => {
+      const el = document.getElementById('pay-' + m);
+      el.style.border = '1px solid var(--cream-dark)';
+      const tick = el.querySelector('span:last-child');
+      if (tick && tick.textContent === '✓') tick.remove();
+    });
+    const el = document.getElementById('pay-' + method);
+    el.style.border = '2px solid var(--gold)';
+    const tick = document.createElement('span');
+    tick.textContent = '✓';
+    tick.style.cssText = 'margin-left:auto;color:var(--gold);font-weight:700';
+    el.appendChild(tick);
+  }
+</script>
+</body>
+</html>
